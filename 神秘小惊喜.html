@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神秘小惊喜</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: '微软雅黑', Arial, sans-serif;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+
+        .tip-box {
+            position: fixed;
+            width: 250px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 9999;
+            cursor: pointer;
+            padding: 10px;
+            /* 使用 opacity 和 transform 过渡，避免闪跳 */
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+            opacity: 0;
+            transform: scale(0.8);
+            /* 启用硬件加速，减少重绘 */
+            will-change: opacity, transform;
+        }
+
+        /* 显示状态 */
+        .tip-box.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* 隐藏状态 */
+        .tip-box.hide {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+
+        .start-button {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 40px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+            font-family: '微软雅黑', Arial, sans-serif;
+            font-weight: bold;
+            z-index: 10000;
+        }
+
+        .start-button:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .start-button:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        /* 添加一个计数器显示 */
+        .counter {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 10001;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <button class="start-button" onclick="startTips()">点击开始 💝</button>
+    <div class="counter" id="counter">当前弹窗: 0</div>
+
+    <script>
+        // 提示文字列表
+        const tips = [
+            '鱼跃龙门','你有光明的未来','祝你实现你的梦想',
+            '记得多喝水哦' ,'保持微笑呀', '每天都要元气满满',
+            '记得多吃水果', '保持好心情', '好好爱自己', '我想你了',
+            '梦想成真', '期待下一次见面', '金榜题名',
+            '顺顺利利', '早点休息', '愿所有烦恼都消失',
+            '别熬夜', '每天都要过得开心', '天冷了记得多穿衣服',
+            '你超棒的', '别焦虑啦', '加油冲鸭', '你很特别',
+            '会好起来的', '要自信呀', '笑一个嘛',
+            '今天加油', '一起努力', '记得想我', '夸夸自己',
+            '夏天防晒', '冬天护手', '雨天路滑', '秋天补水',
+            '大风添衣', '雪天慢行', '按时吃饭~', '少喝冷饮',
+            '你好吗？', '最近怎么样？', '注意身体哦！', '记得添衣', '带伞了吗？',
+            '按时吃饭了吗？', '早点休息', '别熬夜', '多喝水', '出门小心',
+            '路上注意安全', '到家记得报平安', '今天过得开心吗？',  '需要帮忙吗？',
+            '别太累着自己', '忙完了记得放松', '天气转凉了', '记得带外套', '别忘记吃药',
+            '今天心情如何？', '有什么想吃的吗？', '我帮你点外卖？', '累了就躺会儿', '别太操心',
+            '慢慢来 别急', '保护好自己', '你需要什么？', '别饿着肚子',
+            '记得擦防晒霜', '开车慢点', '别着凉了', '今天学习累吗？', 
+            '别久坐 起来走走', '记得带钥匙', '别忘记带手机',
+            '今天有什么计划？',  '你需要休息吗？', '别太拼命了', 
+            '我可以帮你分担', '别给自己压力太大', '你值得被爱', '我在这儿等你', '别忘记微笑',
+            '别难过 我会陪着你', '一切都会好起来的', '你已经很努力了', '我理解你的感受', '想哭就哭出来',
+            '我永远支持你', '你不是一个人', '我会一直在你身边', '别责怪自己', '你已经做得很好了',
+            '我相信你', '你是最棒的', '别放弃 坚持下去', '我陪你一起面对', '你值得拥有幸福',
+            '别太在意别人的看法', '我懂你的不容易', '你是我的力量', '别让过去影响你',
+            '你是独一无二的', '我为你骄傲', '别让压力压垮你', '你值得被珍惜', '我会守护你',
+            '别失去希望', '你是我的光', '我会一直陪着你', '别让悲伤困住你', '你是我的勇气',
+            '我会帮你度过难关', '别忘记你的梦想', '你是我的依靠', '我会一直在你左右', '别让烦恼影响你',
+            '你是我的温暖', '我会为你加油', '别忘记爱自己', '你是我的快乐', '我会陪你走到最后',
+            '别让挫折打败你', '你是我的灵感', '我会为你祈祷', '别忘记微笑面对', '你是我的希望',
+            '我会一直支持你', '别让恐惧控制你', '你是我的幸福', '我会陪你一起笑', '别忘记我永远在这儿',
+            '你也许需要休息一下',  '你今天没吃多少',
+            '你是我生命中的一部分', '我珍惜和你在一起的时光', '你是我最重要的人', '我会一直守护你',
+            '我会一直支持你', '你是我的未来', '我会一直爱你', '你是我的全部',
+            '我会一直陪伴你', '你是我的依靠', '我会一直关心你', '你是我的幸福',
+            '你是我的快乐',  '你是我的希望',  '你是我的灵魂伴侣',
+            '我会一直支持你的梦想',  '我会一直为你加油', '你是我的力量源泉', '我会在某个地方陪伴你度过难关',
+            '你是我的温暖港湾', '我一直很珍惜你', '你是我的生命之光', '我想一直守护你的笑容', '你是我的心灵寄托',
+            '我会一直陪伴你走过每一个阶段', '你是我的永恒', '你是我的未来之星', '我会一直支持你的选择',
+            '你是我的幸福密码', '我会一直陪伴你分享快乐',  '我会一直守护你的梦想', 
+            '我会一直陪伴你面对挑战', '你是我的希望之光', '我会一直支持你的事业', '你是我的幸福之舟', '我会一直陪伴你享受生活',
+            '你是我的心灵之窗', '我会一直守护你的平安', '你是我的生命之树', '我会一直陪伴你创造回忆', '你是我的永恒之爱',
+            'I Love you forever',
+        ];
+
+        // 背景颜色列表
+        const bgColors = [
+            'lightpink', 'skyblue', 'lightgreen', 'lavender',
+            'lightyellow', 'plum', 'coral', 'bisque', 'aquamarine',
+            'mistyrose', 'honeydew', 'lavenderblush', 'oldlace'
+        ];
+
+        // 随机获取数组元素
+        function getRandomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // 当前活跃弹窗计数
+        let activeBoxCount = 0;
+
+        // 创建单个提示框（优化版）
+        function createTipBox() {
+            // 获取窗口尺寸
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            // 提示框尺寸
+            const boxWidth = 250;
+            const boxHeight = 60;
+            
+            // 随机位置（确保完全显示在屏幕内）
+            const x = Math.floor(Math.random() * Math.max(0, windowWidth - boxWidth));
+            const y = Math.floor(Math.random() * Math.max(0, windowHeight - boxHeight));
+            
+            // 创建提示框元素
+            const tipBox = document.createElement('div');
+            tipBox.className = 'tip-box';
+            tipBox.textContent = getRandomItem(tips);
+            tipBox.style.backgroundColor = getRandomItem(bgColors);
+            tipBox.style.left = x + 'px';
+            tipBox.style.top = y + 'px';
+            
+            // 添加到页面
+            document.body.appendChild(tipBox);
+            
+            // 更新计数
+            activeBoxCount++;
+            updateCounter();
+            
+            // 使用 requestAnimationFrame 确保 DOM 更新后再添加 show 类
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    tipBox.classList.add('show');
+                });
+            });
+            
+            // 点击关闭
+            tipBox.onclick = function() {
+                closeTipBox(tipBox);
+            };
+            
+            // 4秒后自动关闭
+            setTimeout(() => {
+                closeTipBox(tipBox);
+            }, 4000);
+        }
+
+        // 关闭提示框（统一处理）
+        function closeTipBox(tipBox) {
+            if (!tipBox.parentNode || tipBox.classList.contains('hide')) {
+                return; // 已经在关闭或已移除
+            }
+            
+            tipBox.classList.remove('show');
+            tipBox.classList.add('hide');
+            
+            // 等待动画完成后移除元素
+            setTimeout(() => {
+                if (tipBox.parentNode) {
+                    tipBox.remove();
+                    activeBoxCount--;
+                    updateCounter();
+                }
+            }, 300);
+        }
+
+        // 更新计数器
+        function updateCounter() {
+            const counter = document.getElementById('counter');
+            counter.textContent = `当前弹窗: ${activeBoxCount}`;
+        }
+
+        // 开始显示提示
+        function startTips() {
+            // 隐藏按钮，显示计数器
+            const button = document.querySelector('.start-button');
+            const counter = document.getElementById('counter');
+            button.style.display = 'none';
+            counter.style.display = 'block';
+            
+            // 重置计数
+            activeBoxCount = 0;
+            updateCounter();
+            
+            // 配置参数
+            const totalDuration = 20000; // 20秒
+            const boxCount = 300; // 弹窗数量
+            const boxLifetime = 4000; // 每个弹窗存在4秒
+            const fadeOutTime = 300; // 淡出动画300ms
+            const interval = totalDuration / boxCount; // 每个弹窗间隔
+            
+            // 创建所有提示框
+            for (let i = 0; i < boxCount; i++) {
+                setTimeout(() => {
+                    createTipBox();
+                }, i * interval);
+            }
+            
+            // 计算正确的结束时间：总时长 + 最后一个弹窗的生命周期 + 淡出时间
+            const endTime = totalDuration + boxLifetime + fadeOutTime;
+            
+            setTimeout(() => {
+                counter.style.display = 'none';
+                button.style.display = 'block';
+            }, endTime);
+        }
+    </script>
+</body>
+</html>
